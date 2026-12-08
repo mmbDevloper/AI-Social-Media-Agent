@@ -13,7 +13,7 @@
         "columns": {
           "mappingMode": "defineBelow",
           "value": {
-            "brand_id": "={{ $json['brand_name'].toLowerCase().trim().replace(/[^a-z0-9]+/g,'') }}\n",
+            "brand_id": "={{ $json['brand_name'].toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') }}",
             "industry": "={{ $json.industry }}",
             "target_audience": "={{ $json.target_audience }}",
             "products_services": "={{ $json.products_services }}",
@@ -149,9 +149,9 @@
         "operation": "analyze",
         "modelId": {
           "__rl": true,
-          "value": "models/gemini-3.1-flash-lite",
+          "value": "models/gemini-3.5-flash",
           "mode": "list",
-          "cachedResultName": "Gemini 3.1 Flash Lite"
+          "cachedResultName": "Gemini 3.5 Flash"
         },
         "text": "You are a professional brand identity and visual design analyst.\n\nAnalyze all uploaded images together as one brand identity reference.\n\nTreat the official logo as the source of truth for brand colors.\nUse previous social media designs to identify recurring design patterns.\n\nExtract the following:\n\n1. Brand colors:\n   - Primary colors with HEX codes\n   - Secondary colors with HEX codes\n   - Accent colors with HEX codes\n   - Confidence level for each color\n\n2. Typography:\n   - Heading font characteristics\n   - Body font characteristics\n   - Font weights and styles\n\n3. Design system:\n   - Layout and composition patterns\n   - Background styles\n   - Shapes, borders and decorative elements\n   - Logo placement and sizing\n\n4. Content design:\n   - Headline presentation\n   - CTA wording and visual styling\n   - Text hierarchy and placement\n\n5. Photography:\n   - Lighting\n   - Product presentation\n   - Camera angle\n   - Background and props\n\n6. Brand personality:\n   - Visual personality\n   - Design mood\n   - Consistency across uploaded designs\n\n7. Recommendations:\n   - What to preserve\n   - What to improve\n   - Guidelines for future social media creatives\n\nReturn valid JSON only. Do not use Markdown fences.\nNever invent exact HEX codes or font names when uncertain.\nDistinguish observed characteristics from inferred recommendations.",
         "inputType": "binary",
@@ -519,7 +519,7 @@
     "executionOrder": "v1",
     "binaryMode": "separate"
   },
-  "versionId": "c29c532d-5ad1-4e54-9ad2-495ee8ffd265",
+  "versionId": "8c24f960-968e-476e-80ea-d6c66c3ddfbb",
   "meta": {
     "templateCredsSetupCompleted": true,
     "instanceId": "e54d971d07902712e735f949fae747b4b5d82c46b459373edd249d4d54f566f6"

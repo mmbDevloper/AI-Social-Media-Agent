@@ -1130,7 +1130,7 @@
           "conditions": [
             {
               "keyName": "brand_id",
-              "keyValue": "hamidi-bakers"
+              "keyValue": "={{ $json['brand_name'].toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') }}"
             }
           ]
         }
@@ -1588,7 +1588,7 @@
     "executionOrder": "v1",
     "binaryMode": "separate"
   },
-  "versionId": "37862abe-a087-4513-813d-7b4327dfd346",
+  "versionId": "55b1b3c2-d9a9-4a19-a043-3d21e97c16c1",
   "meta": {
     "templateCredsSetupCompleted": true,
     "instanceId": "e54d971d07902712e735f949fae747b4b5d82c46b459373edd249d4d54f566f6"
