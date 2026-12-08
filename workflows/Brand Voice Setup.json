@@ -1,0 +1,530 @@
+{
+  "name": "Brand Voice Setup",
+  "nodes": [
+    {
+      "parameters": {
+        "dataTableId": {
+          "__rl": true,
+          "value": "PrdnDVh57rXChM5r",
+          "mode": "list",
+          "cachedResultName": "brand_profiles",
+          "cachedResultUrl": "/projects/r7SD1T1eBxPgnhsl/datatables/PrdnDVh57rXChM5r"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "brand_id": "={{ $json['brand_name'].toLowerCase().trim().replace(/[^a-z0-9]+/g,'') }}\n",
+            "industry": "={{ $json.industry }}",
+            "target_audience": "={{ $json.target_audience }}",
+            "products_services": "={{ $json.products_services }}",
+            "preferred_language": "={{ $json.preferred_language }}",
+            "post_captions": "={{ $json.post_captions }}",
+            "brand_name": "={{ $json.brand_name }}",
+            "brand_url": "={{ $json.brand_url }}",
+            "visual_profile": "={{ $json.visual_profile }}",
+            "logo_file_id": "={{ $json.id }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "brand_id",
+              "displayName": "brand_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "brand_name",
+              "displayName": "brand_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "brand_url",
+              "displayName": "brand_url",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "industry",
+              "displayName": "industry",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "target_audience",
+              "displayName": "target_audience",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "products_services",
+              "displayName": "products_services",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "preferred_language",
+              "displayName": "preferred_language",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "post_captions",
+              "displayName": "post_captions",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "visual_profile",
+              "displayName": "visual_profile",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "logo_file_id",
+              "displayName": "logo_file_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {
+          "optimizeBulk": false
+        }
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1536,
+        80
+      ],
+      "id": "bdb0331e-849c-4649-b2da-9112b3ff58aa",
+      "name": "Insert row"
+    },
+    {
+      "parameters": {
+        "resource": "image",
+        "operation": "analyze",
+        "modelId": {
+          "__rl": true,
+          "value": "models/gemini-3.1-flash-lite",
+          "mode": "list",
+          "cachedResultName": "Gemini 3.1 Flash Lite"
+        },
+        "text": "You are a professional brand identity and visual design analyst.\n\nAnalyze all uploaded images together as one brand identity reference.\n\nTreat the official logo as the source of truth for brand colors.\nUse previous social media designs to identify recurring design patterns.\n\nExtract the following:\n\n1. Brand colors:\n   - Primary colors with HEX codes\n   - Secondary colors with HEX codes\n   - Accent colors with HEX codes\n   - Confidence level for each color\n\n2. Typography:\n   - Heading font characteristics\n   - Body font characteristics\n   - Font weights and styles\n\n3. Design system:\n   - Layout and composition patterns\n   - Background styles\n   - Shapes, borders and decorative elements\n   - Logo placement and sizing\n\n4. Content design:\n   - Headline presentation\n   - CTA wording and visual styling\n   - Text hierarchy and placement\n\n5. Photography:\n   - Lighting\n   - Product presentation\n   - Camera angle\n   - Background and props\n\n6. Brand personality:\n   - Visual personality\n   - Design mood\n   - Consistency across uploaded designs\n\n7. Recommendations:\n   - What to preserve\n   - What to improve\n   - Guidelines for future social media creatives\n\nReturn valid JSON only. Do not use Markdown fences.\nNever invent exact HEX codes or font names when uncertain.\nDistinguish observed characteristics from inferred recommendations.",
+        "inputType": "binary",
+        "binaryPropertyName": "={{ $json.binary_keys.join(',') }}",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.googleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        1008,
+        -32
+      ],
+      "id": "69e526a2-93e0-4702-a66f-45ff5c65e540",
+      "name": "Analyze an image",
+      "retryOnFail": true,
+      "credentials": {
+        "googlePalmApi": {
+          "id": "U7h4TlM1uTgZWYWM",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const raw = $json.content?.parts?.[0]?.text;\n\nif (!raw) {\n  throw new Error(\"Gemini returned no visual profile.\");\n}\n\nlet profile;\n\ntry {\n  profile = JSON.parse(raw);\n} catch (error) {\n  throw new Error(\"Invalid visual profile JSON: \" + error.message);\n}\n\nreturn {\n  json: {\n    ...$('Dynamic Image Detection Code').first().json,\n    visual_profile: JSON.stringify(profile),\n    visual_analysis_status: \"completed\"\n  }\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1360,
+        80
+      ],
+      "id": "dd5a275f-60a2-4145-92f9-561cd8c86f58",
+      "name": "Parse Visual Brand Profile"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "f8d3a9b3-4d01-403b-bd1e-240dda0998fc",
+              "name": "brand_name",
+              "value": "={{ $json[\"Brand Name\"] }}",
+              "type": "string"
+            },
+            {
+              "id": "2686ec72-e8fc-488c-926e-f4fd29338c9c",
+              "name": "brand_url",
+              "value": "={{ $json[\"Brand Website / Social Profile URL\"] }}",
+              "type": "string"
+            },
+            {
+              "id": "8f2e7429-b5b5-4119-9267-164c988876c0",
+              "name": "industry",
+              "value": "={{ $json[\"Industry / Business Type\"] }}",
+              "type": "string"
+            },
+            {
+              "id": "556ec234-08be-491c-b388-4a31b0b79d5f",
+              "name": "target_audience",
+              "value": "={{ $json[\"Target Audience\"] }}",
+              "type": "string"
+            },
+            {
+              "id": "11e8fe3f-1df2-43c8-809b-f8c18aeb7d96",
+              "name": "products_services",
+              "value": "={{ $json[\"Products / Services\"] }}",
+              "type": "string"
+            },
+            {
+              "id": "a4b2eb0e-d140-46fd-8102-78cefb2d7ad8",
+              "name": "post_captions",
+              "value": "={{ $json[\"Existing Post Captions\"] }}",
+              "type": "string"
+            },
+            {
+              "id": "27bf6454-ecfe-4c08-90de-adec9317535b",
+              "name": "preferred_language",
+              "value": "={{ $json[\"Preferred Content Language\"] }}",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        640,
+        96
+      ],
+      "id": "1fc8018e-55c4-4bcc-acb6-18f439069bb9",
+      "name": "Normalize Brand Inputs"
+    },
+    {
+      "parameters": {
+        "mode": "combine",
+        "combineBy": "combineByPosition",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        1184,
+        80
+      ],
+      "id": "aa71efa4-da91-4227-82ad-bd1f7ec209a6",
+      "name": "Merge"
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = $input.all();\n\nreturn items.map(item => {\n  const binary = item.binary || {};\n\n  const imageKeys = Object.keys(binary).filter(key =>\n    key.startsWith('Existing_Post_Images_') ||\n    key === 'Brand_Logo'\n  );\n\n  return {\n    json: {\n      ...item.json,\n      binary_keys: imageKeys,\n      binary_count: imageKeys.length\n    },\n    binary\n  };\n});"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        848,
+        96
+      ],
+      "id": "0854408b-32f3-4957-a5e3-b325852bbead",
+      "name": "Dynamic Image Detection Code"
+    },
+    {
+      "parameters": {
+        "inputDataFieldName": "Brand_Logo",
+        "name": "={{ $binary.Brand_Logo.fileName }}",
+        "driveId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "My Drive"
+        },
+        "folderId": {
+          "__rl": true,
+          "value": "1nM8YN9KjW0F7-Q1cYdxsmx5S3C6mo4H1",
+          "mode": "id"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        224,
+        176
+      ],
+      "id": "09a02f14-e37a-4003-80fd-a7f5e2d25979",
+      "name": "Google Drive Upload",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "FgF29EUbsUYalXDd",
+          "name": "Google Drive account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "combine",
+        "combineBy": "combineByPosition",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        448,
+        96
+      ],
+      "id": "558e4acb-1f8d-4a9e-b8a9-1b4c192e6c69",
+      "name": "Merge1"
+    },
+    {
+      "parameters": {
+        "formTitle": "AI Brand Voice Analyzer",
+        "formDescription": "Upload up to 10 existing social media posts and their captions. The AI will analyze your brand's communication style, audience, language, tone, and visual identity to create a reusable Brand Voice Profile.",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Brand Name",
+              "placeholder": "e.g. Hamidi Bakers",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Brand Website / Social Profile URL",
+              "placeholder": "https://yourbrand.com or https://instagram.com/yourbrand"
+            },
+            {
+              "fieldLabel": "Industry / Business Type",
+              "placeholder": "e.g. Bakery, E-commerce, Fashion, Technology",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Target Audience",
+              "fieldType": "textarea",
+              "placeholder": "Describe your ideal customers, their interests, age group, or location...",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Products / Services",
+              "fieldType": "textarea",
+              "placeholder": "List your main products or services, separated by commas...",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Existing Post Images",
+              "fieldType": "file",
+              "multipleFiles": "={{ true }}",
+              "acceptFileTypes": ".jpg, .jpeg, .png, .webp"
+            },
+            {
+              "fieldLabel": "Existing Post Captions",
+              "fieldType": "textarea",
+              "placeholder": "Paste your previous captions below. Label each one as Post 1, Post 2, etc. (optional)"
+            },
+            {
+              "fieldLabel": "Preferred Content Language",
+              "fieldType": "dropdown",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "English"
+                  },
+                  {
+                    "option": "Urdu"
+                  },
+                  {
+                    "option": "English + Urdu (Bilingual)"
+                  },
+                  {
+                    "option": "Arabic"
+                  },
+                  {
+                    "option": "English + Arabic"
+                  },
+                  {
+                    "option": "Other"
+                  }
+                ]
+              }
+            },
+            {
+              "fieldLabel": "Brand Logo",
+              "fieldType": "file",
+              "multipleFiles": false,
+              "acceptFileTypes": ".jpg,.png,.jpeg,.webp",
+              "requiredField": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.6,
+      "position": [
+        0,
+        80
+      ],
+      "id": "22ec55fb-449d-4cff-b66c-ab9f2cdaf2c7",
+      "name": "Input Brand Voice Information",
+      "webhookId": "84865971-db46-44d6-95b2-81af7cdf97d7"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Analyze an image": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Visual Brand Profile": {
+      "main": [
+        [
+          {
+            "node": "Insert row",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize Brand Inputs": {
+      "main": [
+        [
+          {
+            "node": "Dynamic Image Detection Code",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge": {
+      "main": [
+        [
+          {
+            "node": "Parse Visual Brand Profile",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Dynamic Image Detection Code": {
+      "main": [
+        [
+          {
+            "node": "Analyze an image",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Merge1": {
+      "main": [
+        [
+          {
+            "node": "Normalize Brand Inputs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Drive Upload": {
+      "main": [
+        [
+          {
+            "node": "Merge1",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Input Brand Voice Information": {
+      "main": [
+        [
+          {
+            "node": "Google Drive Upload",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Merge1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "c29c532d-5ad1-4e54-9ad2-495ee8ffd265",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "e54d971d07902712e735f949fae747b4b5d82c46b459373edd249d4d54f566f6"
+  },
+  "nodeGroups": [],
+  "id": "cxSh3InwR0hnooSo",
+  "tags": []
+}

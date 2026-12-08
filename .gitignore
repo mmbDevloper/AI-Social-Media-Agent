@@ -1,0 +1,30 @@
+# Secrets and environment files
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+credentials.json
+service-account.json
+
+# n8n exports may contain credential references or sensitive data.
+# Review exports before committing; do not blindly commit credential exports.
+
+# Logs and runtime data
+*.log
+logs/
+.n8n/
+.cache/
+.tmp/
+temp/
+
+# OS/editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/

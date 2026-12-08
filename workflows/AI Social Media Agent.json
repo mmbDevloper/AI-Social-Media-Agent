@@ -1,0 +1,1599 @@
+{
+  "name": "AI Social Media Agent",
+  "nodes": [
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "e0fa358e-8d31-475e-a29d-ced46a7f2461",
+              "name": "idea",
+              "value": "={{ $json['What\\'s your idea?'] }}",
+              "type": "string"
+            },
+            {
+              "id": "270d45b8-f600-4123-b43e-31f0c1ab7108",
+              "name": "reference_url",
+              "value": "={{ $json[\"Reference URL\"] }}",
+              "type": "string"
+            },
+            {
+              "id": "33ff2f4f-a06e-43ad-95de-e5a7f87b6e74",
+              "name": "platforms",
+              "value": "={{ $json[\"Target Platforms\"] }}",
+              "type": "array"
+            },
+            {
+              "id": "67110f50-0afe-47fd-b2b3-12da08652160",
+              "name": "submitted_at",
+              "value": "={{ $json.submittedAt }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        224,
+        96
+      ],
+      "id": "fd65494a-caff-49d5-9a64-1db67b835419",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "\nconst idea = String($json.idea ?? \"\").trim();\nconst referenceUrl = String($json.reference_url ?? \"\").trim();\n\nconst allowedPlatforms = [\n  \"linkedin\",\n  \"x\",\n  \"instagram\",\n  \"facebook\"\n];\n\nconst platforms = (Array.isArray($json.platforms) ? $json.platforms : [])\n  .map(p => String(p).trim().toLowerCase());\n\nconst errors = [];\n\nif (!idea && !referenceUrl) {\n  errors.push(\"Provide a content idea or reference URL.\");\n}\n\nif (referenceUrl) {\n  const isValidUrl = /^https?:\\/\\/[a-z0-9.-]+\\.[a-z]{2,}(\\/[^\\s]*)?$/i.test(referenceUrl);\n\n  if (!isValidUrl) {\n    errors.push(\"Reference URL is invalid.\");\n  }\n}\n\nif (platforms.length === 0) {\n  errors.push(\"Select at least one platform.\");\n}\n\nconst unsupportedPlatforms = platforms.filter(\n  platform => !allowedPlatforms.includes(platform)\n);\n\nif (unsupportedPlatforms.length > 0) {\n  errors.push(`Unsupported platforms: ${unsupportedPlatforms.join(\", \")}`);\n}\n\nreturn {\n  json: {\n    ...$json,\n    idea,\n    reference_url: referenceUrl,\n    platforms: [...new Set(platforms)],\n    is_valid: errors.length === 0,\n    validation_errors: errors\n  }\n};\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        448,
+        96
+      ],
+      "id": "93031e2f-9e4e-4cf7-ad61-a0f1e35395eb",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "45ffcc88-11a1-4821-bcb1-354aaec378c5",
+              "leftValue": "={{ $json.is_valid }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        672,
+        96
+      ],
+      "id": "26ae070d-1ec6-4543-8f70-26405b45abd1",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "models/gemini-3.1-flash-lite",
+          "mode": "list",
+          "cachedResultName": "Gemini 3.1 Flash Lite"
+        },
+        "messages": {
+          "values": [
+            {
+              "content": "=You are an expert social media strategist and copywriter.\n\nCreate engaging social media content using the submitted idea and the brand profile below.\n\nBRAND PROFILE:\nBrand Name: {{ $json.brand_name }}\nIndustry: {{ $json.industry }}\nTarget Audience: {{ $json.target_audience }}\nProducts/Services: {{ $json.products_services }}\nBrand Voice: Warm, friendly, appetizing, and aligned with the brand.\nPreferred Language: {{ $json.preferred_language }}\n\nCONTENT REQUEST:\nIdea: {{ $json.idea }}\nReference URL: {{ $json.reference_url }}\nPlatforms: {{ JSON.stringify($json.platforms) }}\n\nINSTRUCTIONS:\n1. Generate one unique post for each requested platform only.\n2. Adapt tone, structure, and length to each platform.\n3. X posts must be under 280 characters.\n4. Use the preferred language.\n5. Include an engaging hook and relevant call to action.\n6. Do not invent product claims, prices, discounts, or offers.\n7. Return valid JSON only, without Markdown fences.\n8. LinkedIn and Instagram posts must include relevant, discoverable hashtags.\n9. Instagram: Include 8–12 relevant hashtags combining niche, product, audience, and discovery hashtags.\n10. LinkedIn: Include 3–5 relevant professional or industry hashtags.\n11. Prioritize relevant hashtags over generic viral hashtags. Avoid irrelevant trending tags, spam, and repeated hashtags.\n12. Hashtags must relate to the actual idea, brand, products, or target audience.\n13. X and Facebook may use hashtags selectively; do not force them.\n14. Include hashtags within each post's text.\n\nHUMAN WRITING AND AUTHENTICITY RULES:\n- Write naturally, like an experienced human social media copywriter.\n- Avoid robotic, repetitive, overly polished, or formulaic language.\n- Avoid generic AI-style openings such as \"In today's world\", \"We are excited to announce\", \"Get ready to indulge\", and \"Whether you're looking for\".\n- Avoid exaggerated claims, clichés, empty marketing language, and unnecessary adjectives.\n- Use conversational language that feels authentic to the brand.\n- Vary sentence structure and opening hooks across platforms.\n- Make every post sound platform-native, not like the same caption copied three times.\n- Use specific product details from the supplied brand profile.\n- Never invent testimonials, awards, popularity claims, discounts, or product benefits.\n- Do not mention AI, artificial intelligence, language models, or content generation.\n- Do not include labels such as \"AI-generated\", \"Generated by Gemini\", or \"Generated by Groq\" in the posts.\n- Preserve the exact campaign idea and brand name.\n- Prioritize authenticity, clarity, and meaningful engagement over promotional hype.\nOUTPUT FORMAT:\n{\n  \"brand_name\": \"Brand Name\",\n  \"idea\": \"Content Idea\",\n  \"posts\": {\n    \"linkedin\": \"Post text or empty string if not requested\",\n    \"instagram\": \"Post text or empty string if not requested\",\n    \"x\": \"Post text or empty string if not requested\",\n    \"facebook\": \"Post text or empty string if not requested\"\n  }\n}"
+            }
+          ]
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.googleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        1568,
+        32
+      ],
+      "id": "a44089e5-b0bb-490b-b7d2-426938527b40",
+      "name": "Message a model",
+      "retryOnFail": true,
+      "credentials": {
+        "googlePalmApi": {
+          "id": "U7h4TlM1uTgZWYWM",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "mode": "combine",
+        "combineBy": "combineByPosition",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        1344,
+        32
+      ],
+      "id": "5c6e6d05-fd22-41b0-ac72-393ed1a98b67",
+      "name": "Merge"
+    },
+    {
+      "parameters": {
+        "model": "openai/gpt-oss-120b",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGroq",
+      "typeVersion": 1,
+      "position": [
+        2800,
+        256
+      ],
+      "id": "de7e3975-05d0-4d96-9c7a-5d1b51831145",
+      "name": "Groq Chat Model",
+      "credentials": {
+        "groqApi": {
+          "id": "8zfTFMFnLqisUsbn",
+          "name": "Groq account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=You are an expert social media strategist and copywriter.\n\nCreate social media posts using the brand profile and content request below.\n\nBRAND PROFILE:\nBrand Name: {{ $('Merge').first().json.brand_name }}\nIndustry: {{ $('Merge').first().json.industry }}\nTarget Audience: {{ $('Merge').first().json.target_audience }}\nProducts/Services: {{ $('Merge').first().json.products_services }}\nPreferred Language: {{ $('Merge').first().json.preferred_language }}\n\nCONTENT REQUEST:\nIdea: {{ $('Merge').first().json.idea }}\nReference URL: {{ $('Merge').first().json.reference_url }}\nPlatforms: {{ JSON.stringify($('Merge').first().json.platforms) }}\n\nINSTRUCTIONS:\n1. Generate one unique post for each requested platform only.\n2. Adapt tone, structure, and length to each platform.\n3. X posts must be under 280 characters.\n4. Use the preferred language.\n5. Include an engaging hook and relevant call to action.\n6. Do not invent product claims, prices, discounts, or offers.\n7. Return valid JSON only. No Markdown fences.\n8. LinkedIn: 3–5 relevant hashtags.\n9. Instagram: 8–12 relevant hashtags.\n10. X and Facebook: use hashtags selectively.\n11. Prioritize relevant hashtags over generic viral hashtags. Avoid irrelevant trending tags, spam, and repeated hashtags.\n12. Hashtags must relate to the actual idea, brand, products, or target audience.\n13. X and Facebook may use hashtags selectively; do not force them.\n14. Include hashtags within each post's text.\n\nHUMAN WRITING AND AUTHENTICITY RULES:\n- Write naturally, like an experienced human social media copywriter.\n- Avoid robotic, repetitive, overly polished, or formulaic language.\n- Avoid generic AI-style openings such as \"In today's world\", \"We are excited to announce\", \"Get ready to indulge\", and \"Whether you're looking for\".\n- Avoid exaggerated claims, clichés, empty marketing language, and unnecessary adjectives.\n- Use conversational language that feels authentic to the brand.\n- Vary sentence structure and opening hooks across platforms.\n- Make every post sound platform-native, not like the same caption copied three times.\n- Use specific product details from the supplied brand profile.\n- Never invent testimonials, awards, popularity claims, discounts, or product benefits.\n- Do not mention AI, artificial intelligence, language models, or content generation.\n- Do not include labels such as \"AI-generated\", \"Generated by Gemini\", or \"Generated by Groq\" in the posts.\n- Preserve the exact campaign idea and brand name.\n- Prioritize authenticity, clarity, and meaningful engagement over promotional hype.\n\nOUTPUT FORMAT:\n{\n  \"brand_name\": \"Brand Name\",\n  \"idea\": \"Content Idea\",\n  \"posts\": {\n    \"linkedin\": \"\",\n    \"instagram\": \"\",\n    \"x\": \"\",\n    \"facebook\": \"\"\n  }\n}",
+        "batching": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        1920,
+        256
+      ],
+      "id": "3b88705b-cb51-4a1f-97d4-700c60541aad",
+      "name": "Basic LLM Chain"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "\nconst raw = $json.content?.parts?.[0]?.text ?? $json.text;\n\nif (!raw) {\n  throw new Error(\"Gemini returned no text.\");\n}\n\nlet result;\n\ntry {\n  result = JSON.parse(raw);\n} catch (error) {\n  throw new Error(\"Gemini returned invalid JSON: \" + error.message);\n}\n\n// Get original request from Merge node\nconst original = $('Merge').first().json;\n\nlet visualProfile = {};\n\ntry {\n  visualProfile = original.visual_profile\n    ? JSON.parse(original.visual_profile)\n    : {};\n} catch (error) {\n  visualProfile = {};\n}\n\nconst requestedPlatforms = (original.platforms || [])\n  .map(p => String(p).toLowerCase());\n\nconst posts = result.posts || {};\n\nconst rules = {\n  linkedin: { min: 3, max: 5 },\n  instagram: { min: 8, max: 12 }\n};\n\nconst genericHashtags = [\n  \"#viral\",\n  \"#fyp\",\n  \"#trending\",\n  \"#explorepage\",\n  \"#followforfollow\"\n];\n\nconst bannedWords = [\n  \"guaranteed\",\n  \"miracle\",\n  \"best ever\",\n  \"number one\",\n  \"#1\"\n];\n\n// CTA validation based on intent, not exact phrases\nfunction hasCTA(post) {\n  if (!post || typeof post !== 'string') return false;\n\n  const text = post.toLowerCase();\n\n  // Direct action words\n  const actionPattern =\n    /\\b(order|shop|buy|visit|discover|try|share|contact|message|dm|comment|tag|follow|grab|get|enjoy|tell|choose|pick|send|celebrate|treat|join|save|book|call|click|explore|taste|savor|make|create)\\b/i;\n\n  // Questions inviting audience engagement\n  const questionPattern =\n    /\\b(which|what|who|where|when|how|would you|have you|do you|did you|are you|can you|will you)\\b[^.!]*\\?/i;\n\n  // Invitation phrases\n  const invitationPattern =\n    /\\b(come and|come by|stop by|drop by|let us know|don't miss|ready to|want to|looking for|why not|how about)\\b/i;\n\n  return (\n    actionPattern.test(text) ||\n    questionPattern.test(text) ||\n    invitationPattern.test(text)\n  );\n}\nconst validation = {};\nconst warnings = [];\n\n// Only retain platforms selected by the user\nfor (const platform of [\"linkedin\", \"instagram\", \"x\", \"facebook\"]) {\n\n  if (!requestedPlatforms.includes(platform)) {\n    posts[platform] = \"\";\n    continue;\n  }\n\n  const post = String(posts[platform] || \"\");\n  const hashtags = post.match(/#[\\p{L}\\p{N}_]+/gu) || [];\n\n  const rule = rules[platform];\n\n  const countValid = !rule ||\n    (hashtags.length >= rule.min && hashtags.length <= rule.max);\n\n  const generic = hashtags.filter(tag =>\n    genericHashtags.includes(tag.toLowerCase())\n  );\n\n  // Basic relevance signals from the brand and content brief\n  const keywords = [\n    original.brand_name,\n    original.industry,\n    original.products_services,\n    original.idea\n  ].join(\" \").toLowerCase().match(/[\\p{L}\\p{N}]+/gu) || [];\n\n  const normalizedKeywords = keywords.map(word =>\n    word.replace(/s$/, \"\")\n  );\n\n  const relevant = hashtags.filter(tag => {\n    const tagText = tag.slice(1).toLowerCase();\n\n    return normalizedKeywords.some(word =>\n      word.length > 3 &&\n      (tagText.includes(word) || word.includes(tagText))\n    );\n  });\n\n  const issues = [];\n  const lowerPost = post.toLowerCase();\n\n  // Banned promotional claims\n  const foundBannedWords = bannedWords.filter(word =>\n    lowerPost.includes(word.toLowerCase())\n  );\n\n  if (foundBannedWords.length > 0) {\n    issues.push(\n      `Banned promotional claims detected: ${foundBannedWords.join(\", \")}.`\n    );\n  }\n\n  // CTA validation\n  const ctaDetected = hasCTA(post);\n\n  if (!ctaDetected) {\n    issues.push(\"No clear call to action detected.\");\n  }\n\n  if (!post.trim()) {\n    issues.push(\"Post is empty.\");\n  }\n\n  const characterCount = [...post].length;\n\n  // X character limit\n  if (platform === \"x\" && characterCount > 280) {\n    issues.push(`X post exceeds 280 characters (${characterCount}).`);\n  }\n\n  // Platform hashtag limits\n  if (!countValid) {\n    issues.push(\n      `Expected ${rule.min}-${rule.max} hashtags; found ${hashtags.length}.`\n    );\n  }\n\n  // Generic hashtag check\n  if (generic.length) {\n    issues.push(\"Generic hashtags: \" + generic.join(\", \"));\n  }\n\n  // Hashtag relevance\n  if (relevant.length === 0 && hashtags.length > 0) {\n    issues.push(\"No clear keyword match; manual relevance review required.\");\n  }\n\n  validation[platform] = {\n    post_present: !!post.trim(),\n    character_count: characterCount,\n    hashtag_count: hashtags.length,\n    hashtag_count_valid: countValid,\n    cta_detected: ctaDetected,\n    hashtags,\n    relevant_keyword_matches: relevant,\n    generic_hashtags: generic,\n    issues,\n    passed: issues.length === 0\n  };\n\n  if (issues.length) {\n    warnings.push(`${platform}: ${issues.join(\" \")}`);\n  }\n}\n\n// Ensure every requested platform has content\nconst requestedPostsPresent = requestedPlatforms.every(\n  platform => String(posts[platform] || \"\").trim().length > 0\n);\n\n// Brand colors\nconst primaryColor =\n  visualProfile.brand_colors?.primary?.hex || \"#C92A2A\";\n\nconst secondaryColor =\n  visualProfile.brand_colors?.secondary?.hex || \"#F4EBDD\";\n\nconst accentColor =\n  visualProfile.brand_colors?.accent?.hex || \"#3E2723\";\n\n// Final validation\nconst overallValid =\n  requestedPostsPresent &&\n  Object.values(validation).every(v => v.passed);\n\nreturn {\n  json: {\n    brand_name: result.brand_name || original.brand_name,\n    idea: original.idea,\n    requested_platforms: requestedPlatforms,\n    posts,\n    validation,\n    requested_posts_present: requestedPostsPresent,\n    overall_valid: overallValid,\n    warnings,\n\n    // Brand information for image generation\n    brand_profile: {\n      brand_name: original.brand_name,\n      industry: original.industry,\n      products_services: original.products_services,\n      target_audience: original.target_audience\n    },\n\n    // Dynamic image-generation prompt\n    image_prompt: `\nCreate a premium, photorealistic commercial food advertisement.\n\nBRAND: ${original.brand_name}\nCAMPAIGN: ${original.idea}\nPRODUCTS: ${original.products_services}\nAUDIENCE: ${original.target_audience}\n\nCREATIVE DIRECTION:\nCreate a distinctive bakery campaign photograph specifically\nbased on the campaign idea above.\n\nPRODUCT COMPOSITION:\n- Make the exact campaign products the main visual focus.\n- Show realistic food textures, appetizing details and natural crumbs.\n- Use an editorial food photography composition.\n- Avoid generic bakery shop scenes or unrelated pastries.\n\nBRAND COLORS:\n- Primary: ${primaryColor}\n- Secondary: ${secondaryColor}\n- Accent: ${accentColor}\n\nVISUAL STYLE:\n- Warm, premium, artisanal bakery atmosphere.\n- Professional studio food photography.\n- Soft directional lighting and realistic shadows.\n- Carefully styled composition with visual depth.\n- Use brand colors naturally in the background and props.\n\nLAYOUT:\n- Portrait 1:1 social media composition.\n- Strong product focal point.\n- Reserve clean negative space in the upper area for a headline.\n- Reserve clean negative space in the lower area for CTA and logo.\n- Keep all important products inside the frame.\n\nIMPORTANT:\n- No text, letters, typography or fake logos.\n- No invented offers, prices or promotional claims.\n- No watermarks.\n- Photorealistic, not cartoon or illustration.\n`\n  }\n};\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2272,
+        32
+      ],
+      "id": "45150ffd-7312-41ac-b198-707390771be3",
+      "name": "Content & Hashtag Validation"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=You are a social media copy editor.\n\nCorrect the following X post.\n\nBRAND: {{ $json.brand_name }}\nCONTENT IDEA: {{ $json.idea }}\nCURRENT X POST: {{ $json.posts.x }}\n\nRULES:\n1. Keep the original meaning and brand voice.\n2. Keep the post within 280 characters.\n3. Preserve the call to action where possible.\n4. Do not invent facts, offers, prices, or claims.\n5. Keep relevant hashtags where possible.\n6. Use the brand's preferred language.\n7. Return ONLY the corrected post text.\n8. Do not include explanations, quotes, or Markdown.",
+        "batching": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        2720,
+        32
+      ],
+      "id": "a4e70653-8deb-4935-951c-16cd66bb4dbb",
+      "name": "X Post Auto Correction"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "// executes when post is corrected and apply the changes \nconst original = $('Content & Hashtag Validation').first().json;\n\nlet correctedPost = String($json.text ?? '').trim();\n\n// Remove accidental Markdown fences or surrounding quotes\ncorrectedPost = correctedPost\n  .replace(/^```[a-z]*\\s*/i, '')\n  .replace(/\\s*```$/, '')\n  .replace(/^[\"']|[\"']$/g, '')\n  .trim();\n\nconst characterCount = [...correctedPost].length;\n\nconst updated = JSON.parse(JSON.stringify(original));\n\nupdated.posts.x = correctedPost;\n\nconst xValidation = updated.validation.x;\n\nxValidation.character_count = characterCount;\nxValidation.issues = xValidation.issues.filter(\n  issue => !issue.startsWith('X post exceeds 280 characters')\n);\n\nif (characterCount > 280) {\n  xValidation.issues.push(\n    `X post still exceeds 280 characters (${characterCount}).`\n  );\n}\n\nxValidation.post_present = correctedPost.length > 0;\nxValidation.passed =\n  xValidation.post_present && xValidation.issues.length === 0;\n\nupdated.x_correction_attempts = 1;\nupdated.x_needs_correction = characterCount > 280;\n\nupdated.overall_valid =\n  updated.requested_posts_present &&\n  Object.values(updated.validation).every(v => v.passed);\n\nreturn { json: updated };"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3072,
+        32
+      ],
+      "id": "8cecd593-6dfa-4b97-bb7b-44a1ba034c22",
+      "name": "Apply X Correction"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "07dd8106-f735-4f49-bc90-973d1848aef6",
+              "leftValue": "={{ $json.validation.x.character_count > 280 }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "b50146cd-f2bc-4ef8-852a-cd6d60809a9b",
+              "leftValue": "",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        2496,
+        -96
+      ],
+      "id": "1b20af32-61aa-4578-9eaa-2f041935e1ae",
+      "name": "If correction"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.cloudflare.com/client/v4/accounts/a794b25a5d80ec7bc27c588ee22ec5f8/ai/run/@cf/black-forest-labs/flux-1-schnell",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{\n  {\n    \"prompt\": $json.image_prompt,\n    \"steps\": 4\n  }\n}}",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "json"
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        3296,
+        -96
+      ],
+      "id": "02e804a7-0991-4e68-a98a-247668ad082a",
+      "name": "Cloudflare - Generate Image",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "wFuHKQKEUPMVdQys",
+          "name": "Header Auth account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const base64 = $json.result.image;\n\nif (!base64) {\n  throw new Error(\"No image found in Cloudflare response.\");\n}\n\nconst buffer = Buffer.from(base64, \"base64\");\n\nreturn {\n  json: {\n    ...$json,\n    image_generated: true,\n    image_mime_type: \"image/png\"\n  },\n  binary: {\n    image: {\n      data: buffer.toString(\"base64\"),\n      mimeType: \"image/png\",\n      fileName: \"campaign-image.png\"\n    }\n  }\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3520,
+        -96
+      ],
+      "id": "da6b088b-0cbf-4ffe-9f9c-cb31a9ed1fc4",
+      "name": "Convert Base64 to Image"
+    },
+    {
+      "parameters": {
+        "operation": "download",
+        "fileId": {
+          "__rl": true,
+          "value": "={{ $json.logo_file_id }}",
+          "mode": "id"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        1120,
+        352
+      ],
+      "id": "38204de6-e88b-4ad4-a2ee-66a5bee372e6",
+      "name": "Download file",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "FgF29EUbsUYalXDd",
+          "name": "Google Drive account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "combine",
+        "combineBy": "combineByPosition",
+        "numberInputs": 3,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        3744,
+        256
+      ],
+      "id": "bb2e4b5a-26ef-476e-9db4-8d7a8f28e778",
+      "name": "Merge1"
+    },
+    {
+      "parameters": {
+        "inputDataFieldName": "image",
+        "name": "=={{ $json.brand_name.toLowerCase().replace(/[^a-z0-9]+/g, '-') }}-{{ $now.toFormat('yyyyLLdd-HHmmss') }}.png",
+        "driveId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "My Drive"
+        },
+        "folderId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "root",
+          "cachedResultName": "/ (Root folder)"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        3968,
+        320
+      ],
+      "id": "c8a91507-5db0-489a-aaa5-ec52f629a7cf",
+      "name": "Upload file",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "FgF29EUbsUYalXDd",
+          "name": "Google Drive account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "combine",
+        "combineBy": "combineByPosition",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        4192,
+        272
+      ],
+      "id": "5f3da3be-3c38-4b67-81e2-63dc6816b164",
+      "name": "Merge2"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const posts = $json.posts || {};\n\nreturn {\n  json: {\n    brand_name: $json.brand_name || $json.brand_profile?.brand_name,\n    idea: $json.idea,\n    posts,\n    validation: $json.validation,\n    overall_valid: $json.overall_valid,\n    image_file_id: $json.id,\n    approval_status: \"Pending\",\n    submitted_at: new Date().toISOString()\n  }\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4416,
+        272
+      ],
+      "id": "c22936db-686b-401d-9e10-6c39110952fe",
+      "name": "Prepare Approval Package"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "aa66798d-7c1d-49df-a4af-702d65b76bd6",
+              "leftValue": "={{ $json.overall_valid }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        4640,
+        176
+      ],
+      "id": "7379b8f6-3c74-4eae-ab35-292780766dc5",
+      "name": "If2"
+    },
+    {
+      "parameters": {
+        "operation": "sendAndWait",
+        "fromEmail": "mustansir.developer@gmail.com",
+        "toEmail": "mustansir.developer@gmail.com",
+        "subject": "=Campaign Approval Required – {{$json.brand_name}}",
+        "message": "=<h2>Campaign Approval Request</h2>\n<p><strong>Brand:</strong> {{$json.brand_name}}</p>\n<p><strong>Idea:</strong> {{$json.idea}}</p>\n\n<h3>LinkedIn</h3>\n<p>{{$json.posts.linkedin}}</p>\n\n<h3>Instagram</h3>\n<p>{{$json.posts.instagram}}</p>\n\n<h3>X</h3>\n<p>{{$json.posts.x}}</p>\n<h3>Campaign Image</h3>\n<p>\n  <a href=\"https://drive.google.com/uc?export=view&id={{$json.image_file_id}}\">\n    View Generated Campaign Image\n  </a>\n</p>\n<p><strong>Status:</strong> Pending Approval</p>",
+        "approvalOptions": {
+          "values": {
+            "approvalType": "double"
+          }
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        5312,
+        176
+      ],
+      "id": "303fc1c7-00b5-408a-a7a3-83f0d2f66305",
+      "name": "Send message and wait for response",
+      "webhookId": "4e44d053-2ae7-49e6-8b5e-fe0cc2a4d33d",
+      "credentials": {
+        "smtp": {
+          "id": "Hz7nrFVpwoBVG7SI",
+          "name": "SMTP account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "3d843771-f1cf-42f4-addb-f234293f44d4",
+              "leftValue": "={{ $json.data.approved }}",
+              "rightValue": "approved",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        5536,
+        176
+      ],
+      "id": "6b941cb7-1bf0-4a90-96a2-0faf13cc8cf5",
+      "name": "If1"
+    },
+    {
+      "parameters": {
+        "mode": "combine",
+        "combineBy": "combineByPosition",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        5088,
+        272
+      ],
+      "id": "159ebbcd-e142-40cc-9aa1-98b1b68a27d9",
+      "name": "Merge3"
+    },
+    {
+      "parameters": {
+        "dataTableId": {
+          "__rl": true,
+          "value": "gIF91idpJIb6Tbzo",
+          "mode": "list",
+          "cachedResultName": "campaigns",
+          "cachedResultUrl": "/projects/r7SD1T1eBxPgnhsl/datatables/gIF91idpJIb6Tbzo"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "approval_status": "={{ $json.approval_status }}",
+            "campaign_id": "={{ $execution.id }}",
+            "brand_name": "={{ $json.brand_name }}",
+            "idea": "={{ $json.idea }}",
+            "image_file_id": "={{ $json.image_file_id }}",
+            "submitted_at": "={{ $json.submitted_at }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "campaign_id",
+              "displayName": "campaign_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "brand_name",
+              "displayName": "brand_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "idea",
+              "displayName": "idea",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "approval_status",
+              "displayName": "approval_status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "image_file_id",
+              "displayName": "image_file_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "submitted_at",
+              "displayName": "submitted_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "responded_at",
+              "displayName": "responded_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {
+          "optimizeBulk": false
+        }
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        4864,
+        176
+      ],
+      "id": "f46a2607-d2c6-411d-9b21-3ad2375d0d52",
+      "name": "Insert campaign data"
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "value": "gIF91idpJIb6Tbzo",
+          "mode": "list",
+          "cachedResultName": "campaigns",
+          "cachedResultUrl": "/projects/r7SD1T1eBxPgnhsl/datatables/gIF91idpJIb6Tbzo"
+        },
+        "filters": {
+          "conditions": [
+            {
+              "keyValue": "={{ $('Insert campaign data').first().json.id }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "approval_status": "Approved",
+            "responded_at": "={{ $now.toISO() }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "campaign_id",
+              "displayName": "campaign_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "brand_name",
+              "displayName": "brand_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "idea",
+              "displayName": "idea",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "approval_status",
+              "displayName": "approval_status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "image_file_id",
+              "displayName": "image_file_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "submitted_at",
+              "displayName": "submitted_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "responded_at",
+              "displayName": "responded_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {
+          "dryRun": true
+        }
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        5760,
+        -16
+      ],
+      "id": "fa191144-05a5-45e5-95fd-bc57c2e7ff37",
+      "name": "Update Status to Approved",
+      "alwaysOutputData": false
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "value": "gIF91idpJIb6Tbzo",
+          "mode": "list",
+          "cachedResultName": "campaigns",
+          "cachedResultUrl": "/projects/r7SD1T1eBxPgnhsl/datatables/gIF91idpJIb6Tbzo"
+        },
+        "filters": {
+          "conditions": [
+            {
+              "keyValue": "={{ $('Insert campaign data').first().json.id }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "approval_status": "Rejected",
+            "responded_at": "={{ $now.toISO() }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "campaign_id",
+              "displayName": "campaign_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "brand_name",
+              "displayName": "brand_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "idea",
+              "displayName": "idea",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "approval_status",
+              "displayName": "approval_status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "image_file_id",
+              "displayName": "image_file_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "submitted_at",
+              "displayName": "submitted_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "responded_at",
+              "displayName": "responded_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        5760,
+        176
+      ],
+      "id": "335277a0-5a1b-48b3-bf42-db1b80d35370",
+      "name": "Update Status to Rejected"
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst campaign = $('Prepare Approval Package').first().json;\nconst posts = campaign.posts || {};\n\n// Buffer channel IDs\nconst channelIds = {\n  instagram: '6b1ae2e55ead0a865d85253a',\n  x: '6b1ae63e5ead0a865d854779',\n};\n\n// Normalize platform names\nconst normalize = (platform) => {\n  const name = String(platform).toLowerCase().trim();\n\n  if (name === 'twitter') return 'x';\n  if (name === 'linkedin') return 'linkedin';\n  if (name === 'facebook') return 'facebook';\n\n  return name;\n};\n\n// Get selected platforms, if available\nconst selectedPlatforms = Array.isArray(campaign.platforms)\n  ? campaign.platforms.map(normalize)\n  : null;\n\n// Dynamically create output items\nconst output = [];\n\nfor (const [platformName, postText] of Object.entries(posts)) {\n  const platform = normalize(platformName);\n\n  // Skip empty posts\n  if (typeof postText !== 'string' || !postText.trim()) {\n    continue;\n  }\n\n  // Respect user selection when available\n  if (\n    selectedPlatforms &&\n    !selectedPlatforms.includes(platform)\n  ) {\n    continue;\n  }\n\n  // Skip platforms not connected to Buffer yet\n  const channelId = channelIds[platform];\n\n  if (!channelId) {\n    continue;\n  }\n\n  output.push({\n    json: {\n      brand_name: campaign.brand_name,\n      idea: campaign.idea,\n      platform,\n      channel_id: channelId,\n      post_text: postText,\n      image_file_id: campaign.image_file_id,\n      approval_status: 'Approved'\n    }\n  });\n}\n\nreturn output;\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        6208,
+        320
+      ],
+      "id": "c7a7af26-008f-4c88-b230-581ad01bff80",
+      "name": "Prepare Buffer Posts"
+    },
+    {
+      "parameters": {
+        "resume": "form",
+        "formTitle": "Schedule Approved Campaign.",
+        "formDescription": "Choose when the approved campaign should be published to your connected social accounts.",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Publishing Date",
+              "fieldType": "date",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Publishing Time (Pakistan Time)",
+              "placeholder": "18:30",
+              "requiredField": true
+            }
+          ]
+        },
+        "options": {
+          "appendAttribution": true,
+          "webhookSuffix": ""
+        }
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        5984,
+        -16
+      ],
+      "id": "6173cd23-2142-4258-a5e7-57ba687e8a45",
+      "name": "Publishing Schedule",
+      "webhookId": "0b6ed814-cce7-4a5d-85ec-39860d481a0a",
+      "notesInFlow": false,
+      "executeOnce": false,
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst data = $input.first().json;\n\nconst date = String(data['Publishing Date'] || '').slice(0, 10);\nconst time = String(data['Publishing Time (Pakistan Time)'] || '').trim();\n\nif (!/^\\d{4}-\\d{2}-\\d{2}$/.test(date)) {\n  throw new Error('Invalid publishing date.');\n}\n\nif (!/^([01]\\d|2[0-3]):[0-5]\\d$/.test(time)) {\n  throw new Error('Invalid time. Use HH:mm, e.g. 18:30.');\n}\n\nconst [year, month, day] = date.split('-').map(Number);\nconst checkDate = new Date(Date.UTC(year, month - 1, day));\n\nif (\n  checkDate.getUTCFullYear() !== year ||\n  checkDate.getUTCMonth() !== month - 1 ||\n  checkDate.getUTCDate() !== day\n) {\n  throw new Error('Invalid calendar date.');\n}\n\nconst scheduledAt = new Date(`${date}T${time}:00+05:00`);\n\nif (Number.isNaN(scheduledAt.getTime())) {\n  throw new Error('Could not convert publishing date and time.');\n}\n\nif (scheduledAt.getTime() <= Date.now()) {\n  throw new Error('Publishing time must be in the future.');\n}\n\nreturn [{\n  json: {\n    publishing_date: date,\n    publishing_time: time,\n    timezone: 'Asia/Karachi',\n    scheduled_at_utc: scheduledAt.toISOString(),\n    scheduled_at_pakistan: `${date}T${time}:00+05:00`,\n    schedule_status: 'Validated'\n  }\n}];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        6208,
+        -16
+      ],
+      "id": "2038f0aa-b792-49ae-9728-7a019013204a",
+      "name": "Validate Scheduled"
+    },
+    {
+      "parameters": {
+        "mode": "combine",
+        "combineBy": "combineAll",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        6432,
+        272
+      ],
+      "id": "afb46cbf-5a5a-4192-9e46-09e39685382b",
+      "name": "Merge4"
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst items = $input.all();\n\nconst organizationId = '698b70f2fe4e75b16b5d4c31';\n\nconst encode = value =>\n  Buffer.from(value, 'utf8').toString('base64');\n\nconst output = [];\n\nfor (let i = 0; i < items.length; i++) {\n  const item = items[i];\n\n  const fileBuffer =\n    await this.helpers.getBinaryDataBuffer(i, 'data');\n\n  const filename =\n    item.binary.data.fileName || 'campaign-image.png';\n\n  output.push({\n    json: {\n      ...item.json,\n      upload_length: fileBuffer.length,\n      upload_metadata:\n        `filename ${encode(filename)},organizationId ${encode(organizationId)}`\n    },\n    binary: item.binary\n  });\n}\n\nreturn output;\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        6880,
+        320
+      ],
+      "id": "a690d500-7c16-4942-8fc5-25aa2b808d99",
+      "name": "Prepare Buffer Upload"
+    },
+    {
+      "parameters": {
+        "operation": "download",
+        "fileId": {
+          "__rl": true,
+          "value": "={{ $json.image_file_id }}",
+          "mode": "id"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        6656,
+        320
+      ],
+      "id": "3d271707-482c-4886-b1c6-ac03ff3c34cc",
+      "name": "Post Image Download",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "FgF29EUbsUYalXDd",
+          "name": "Google Drive account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "combine",
+        "combineBy": "combineByPosition",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        7328,
+        272
+      ],
+      "id": "9a789d06-4c09-4a50-986b-0c6dc95197b1",
+      "name": "Merge Buffer Assets"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://uploads.buffer.com/uploads",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Tus-Resumable",
+              "value": "1.0.0"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/offset+octet-stream"
+            },
+            {
+              "name": "Upload-Length",
+              "value": "={{ $json.upload_length }}"
+            },
+            {
+              "name": "Upload-Metadata",
+              "value": "={{ $json.upload_metadata }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "binaryData",
+        "inputDataFieldName": "data",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        7104,
+        320
+      ],
+      "id": "72d9703c-61ab-4cd6-8539-02dd05a0fd1e",
+      "name": "Upload Image to Buffer",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "zW32Q8tqeJ1UdUGo",
+          "name": "Buffer API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.buffer.com",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{\n  ({\n    query: `mutation CreatePost {\n      createPost(input: {\n        text: ${JSON.stringify($json.post_text)}\n        channelId: ${JSON.stringify($json.channel_id)}\n        schedulingType: automatic\n        mode: customScheduled\n        dueAt: ${JSON.stringify($json.scheduled_at_utc)}\n        assets: [{ image: { id: ${JSON.stringify($json.id)} } }]\n${$json.platform === 'instagram'\n  ? 'metadata: { instagram: { type: post, shouldShareToFeed: true } }'\n  : ''}\n      }) {\n        ... on PostActionSuccess {\n          post {\n            id\n            text\n            dueAt\n            assets { id mimeType }\n          }\n        }\n        ... on MutationError {\n          message\n        }\n      }\n    }`\n  })\n}}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        7552,
+        272
+      ],
+      "id": "4024902a-c872-4d25-aa22-5d1c6d0158ff",
+      "name": "Create Scheduled Post",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "zW32Q8tqeJ1UdUGo",
+          "name": "Buffer API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "formTitle": "AI Social Media Content Generator",
+        "formDescription": "Submit a content idea or reference URL to generate brand-aligned social media content.",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "What's your idea?",
+              "fieldType": "textarea",
+              "placeholder": "Describe the topic or idea you want to publish..."
+            },
+            {
+              "fieldLabel": "Reference URL",
+              "placeholder": "https://example.com/article"
+            },
+            {
+              "fieldLabel": "Target Platforms",
+              "fieldType": "checkbox",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "Linkedin"
+                  },
+                  {
+                    "option": "X"
+                  },
+                  {
+                    "option": "Instagram"
+                  },
+                  {
+                    "option": "Facebook"
+                  }
+                ]
+              },
+              "requiredField": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.6,
+      "position": [
+        0,
+        96
+      ],
+      "id": "cea0d931-99b6-4c45-ba2a-44dafec525ad",
+      "name": "Input Basic Campaign Data",
+      "webhookId": "d29d8999-c381-40bf-809f-60057c4c7aa3"
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "value": "PrdnDVh57rXChM5r",
+          "mode": "list",
+          "cachedResultName": "brand_profiles",
+          "cachedResultUrl": "/projects/r7SD1T1eBxPgnhsl/datatables/PrdnDVh57rXChM5r"
+        },
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "brand_id",
+              "keyValue": "hamidi-bakers"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        896,
+        352
+      ],
+      "id": "53d6989b-5e5f-41f1-a47f-96c2aedcac62",
+      "name": "Get Brand Profile Data"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Get Brand Profile Data",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Message a model": {
+      "main": [
+        [
+          {
+            "node": "Content & Hashtag Validation",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge": {
+      "main": [
+        [
+          {
+            "node": "Message a model",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Groq Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "ai_languageModel",
+            "index": 0
+          },
+          {
+            "node": "X Post Auto Correction",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Basic LLM Chain": {
+      "main": [
+        [
+          {
+            "node": "Content & Hashtag Validation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Content & Hashtag Validation": {
+      "main": [
+        [
+          {
+            "node": "If correction",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Merge1",
+            "type": "main",
+            "index": 2
+          }
+        ]
+      ]
+    },
+    "X Post Auto Correction": {
+      "main": [
+        [
+          {
+            "node": "Apply X Correction",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Apply X Correction": {
+      "main": [
+        [
+          {
+            "node": "Cloudflare - Generate Image",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If correction": {
+      "main": [
+        [
+          {
+            "node": "X Post Auto Correction",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Cloudflare - Generate Image",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Cloudflare - Generate Image": {
+      "main": [
+        [
+          {
+            "node": "Convert Base64 to Image",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Convert Base64 to Image": {
+      "main": [
+        [
+          {
+            "node": "Merge1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download file": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 1
+          },
+          {
+            "node": "Merge1",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Merge1": {
+      "main": [
+        [
+          {
+            "node": "Upload file",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Merge2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Upload file": {
+      "main": [
+        [
+          {
+            "node": "Merge2",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Merge2": {
+      "main": [
+        [
+          {
+            "node": "Prepare Approval Package",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Approval Package": {
+      "main": [
+        [
+          {
+            "node": "If2",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Merge3",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Send message and wait for response": {
+      "main": [
+        [
+          {
+            "node": "If1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If2": {
+      "main": [
+        [
+          {
+            "node": "Insert campaign data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If1": {
+      "main": [
+        [
+          {
+            "node": "Update Status to Approved",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Update Status to Rejected",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge3": {
+      "main": [
+        [
+          {
+            "node": "Send message and wait for response",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Prepare Buffer Posts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Insert campaign data": {
+      "main": [
+        [
+          {
+            "node": "Merge3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update Status to Approved": {
+      "main": [
+        [
+          {
+            "node": "Publishing Schedule",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Publishing Schedule": {
+      "main": [
+        [
+          {
+            "node": "Validate Scheduled",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate Scheduled": {
+      "main": [
+        [
+          {
+            "node": "Merge4",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Buffer Posts": {
+      "main": [
+        [
+          {
+            "node": "Merge4",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Merge4": {
+      "main": [
+        [
+          {
+            "node": "Post Image Download",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Merge Buffer Assets",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Post Image Download": {
+      "main": [
+        [
+          {
+            "node": "Prepare Buffer Upload",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Buffer Upload": {
+      "main": [
+        [
+          {
+            "node": "Upload Image to Buffer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Upload Image to Buffer": {
+      "main": [
+        [
+          {
+            "node": "Merge Buffer Assets",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Merge Buffer Assets": {
+      "main": [
+        [
+          {
+            "node": "Create Scheduled Post",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Input Basic Campaign Data": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Brand Profile Data": {
+      "main": [
+        [
+          {
+            "node": "Download file",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "37862abe-a087-4513-813d-7b4327dfd346",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "e54d971d07902712e735f949fae747b4b5d82c46b459373edd249d4d54f566f6"
+  },
+  "nodeGroups": [],
+  "id": "lrZ0mG3WApxCGmPX",
+  "tags": []
+}
